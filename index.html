@@ -1,22 +1,31 @@
+
 <!DOCTYPE html>
-<html>
-<head>
+<html><head>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>90s Adda</title>
 <style>
-body{margin:0;font-family:Arial;background:#e9e4f5;text-align:center}
-.bar{background:#7b0099;color:white;padding:18px;font-size:30px;font-weight:bold}
-.box{background:white;margin:30px 18px;padding:25px;border-radius:10px}
-button{background:#7b0099;color:white;border:0;padding:14px 30px;font-size:18px;border-radius:25px}
-</style>
-</head>
-<body>
+body{margin:0;font-family:Arial;background:#ddd}
+.bar{background:#7b0099;color:#fff;padding:14px;font-size:26px;font-weight:bold;text-align:center}
+.box{background:#fff;margin:12px;padding:15px;border:1px solid #999}
+input{width:65%;padding:10px;font-size:16px}
+.room{padding:12px;border-bottom:1px solid #ccc;font-size:18px}
+.room b{color:#7b0099}
+button{background:#7b0099;color:#fff;border:0;padding:11px 18px;border-radius:20px}
+</style></head><body>
 <div class="bar">90s Adda</div>
 <div class="box">
-<h2>Bangladesh:9</h2>
-<p>Worldwide Bangali Adda</p>
-<p>Tomar ID: naam@90sadda.com</p>
-<button>Room e Dhuko</button>
+<b>Tomar ID:</b><br><br>
+<input id="id" placeholder="naam"> @90sadda.com
+<br><br><button onclick="alert(document.getElementById('id').value+'@90sadda.com diye dhukba')">Sign In</button>
 </div>
-</body>
-</html>
+<div class="box"><b>Chat Rooms - Worldwide</b>
+<div class="room">🇧🇩 <b>Bangladesh:9</b> (125 jon)</div>
+<div class="room">🇧🇩 Dhaka (48 jon)</div>
+<div class="room">🇧🇩 Sylhet (31 jon)</div>
+<div class="room">🌍 Probashi Adda (96 jon)</div>
+<div class="room">🇮🇳 India / Kolkata (22 jon)</div>
+<div class="room">🎵 Music Room (57 jon)</div>
+<div class="room">🌙 Raater Adda (74 jon)</div>
+<div class="room">🌍 Worldwide Adda (110 jon)</div>
+</div>
+</body></html>
