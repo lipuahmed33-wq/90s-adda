@@ -9,57 +9,70 @@ body{margin:0;font-family:Arial;background:#ddd}
 .room{padding:12px;border-bottom:1px solid #ccc;font-size:18px}
 .room b{color:#7b0099}
 #chat{display:none}
-#msgs{height:260px;overflow:auto;border:1px solid #999;padding:10px;background:#fff}
+#msgs{height:300px;overflow:auto;border:1px solid #999;padding:10px}
 #users{background:#f3e8ff;padding:10px;margin-top:10px}
-input{width:68%;padding:11px;font-size:16px}
+input{width:65%;padding:11px;font-size:16px}
 button{background:#7b0099;color:#fff;border:0;padding:11px 16px;border-radius:20px}
 .buzz{background:red}
-</style></head><body>
+</style>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+</head><body>
 <div class="bar">90s Adda</div>
-
 <div id="home" class="box">
 <b>Tomar ID:</b><br><br>
 <input id="id" placeholder="naam"> @90sadda.com
 <br><br><b>Chat Rooms - Worldwide</b>
-<div class="room" onclick="dhuko()">🇧🇩 <b>Bangladesh:9</b> (125 jon)</div>
-<div class="room">🌍 Probashi Adda (96 jon)</div>
-<div class="room">🎵 Music Room (57 jon)</div>
-<div class="room">🌙 Raater Adda (74 jon)</div>
-<div class="room">🌍 Worldwide Adda (110 jon)</div>
+<div class="room" onclick="dhuko()">🇧🇩 <b>Bangladesh:9</b></div>
+<div class="room">🌍 Probashi Adda</div>
+<div class="room">🎵 Music Room</div>
+<div class="room">🌙 Raater Adda</div>
+<div class="room">🌍 Worldwide Adda</div>
 </div>
-
 <div id="chat" class="box">
 <b style="color:#7b0099;font-size:20px">Bangladesh:9</b>
 <button onclick="location.reload()">Ber Hou</button>
-<div id="msgs">
-<p><b>dhaka_boy:</b> Assalamu alaikum sobai</p>
-<p><b>probashi_saudi:</b> Wa alaikumus salam, desh theke ke ke acho?</p>
-<p><b>sylhet_girl:</b> Ami achi 😊</p>
-</div>
-<div id="users"><b>Room e ache:</b><br>🟢 dhaka_boy<br>🟢 probashi_saudi<br>🟢 sylhet_girl<br>🟡 raater_pakhi (mic e)</div>
-<br>
+<div id="msgs"></div>
+<div id="users"><b>Room e ache:</b><div id="ulist"></div></div><br>
 <input id="msg" placeholder="Ekhane likho...">
 <button onclick="pathao()">Send</button>
 <button class="buzz" onclick="buzz()">BUZZ!</button>
 </div>
-
 <script>
-let naam='guest';
+firebase.initializeApp({
+apiKey:"AIzaSyBuqPX-mzjWhcx0fY6mnFCZVvW2JUZPxdI",
+authDomain:"fir-adda-9648b.firebaseapp.com",
+databaseURL:"https://fir-adda-9648b-default-rtdb.asia-southeast1.firebasedatabase.app",
+projectId:"fir-adda-9648b",
+appId:"1:642291661064:web:f4978ee478f15d36c1d4bd"
+});
+let db=firebase.database(), naam='guest';
 function dhuko(){
- naam=document.getElementById('id').value||'guest';
+ naam=(document.getElementById('id').value||'guest').trim();
  document.getElementById('home').style.display='none';
  document.getElementById('chat').style.display='block';
- document.getElementById('msgs').innerHTML+='<p style="color:green"><b>'+naam+'@90sadda.com room e dhuklo</b></p>';
+ let u=db.ref('users').push(naam+'@90sadda.com');
+ u.onDisconnect().remove();
+ db.ref('msgs').push({n:'System',m:naam+'@90sadda.com room e dhuklo'});
+ db.ref('msgs').limitToLast(50).on('child_added',s=>{
+  let d=s.val(), p=document.createElement('p');
+  p.innerHTML='<b></b> <span></span>';
+  p.querySelector('b').textContent=d.n+':';
+  p.querySelector('span').textContent=d.m;
+  let box=document.getElementById('msgs');
+  box.appendChild(p); box.scrollTop=box.scrollHeight;
+ });
+ db.ref('users').on('value',s=>{
+  let h=''; s.forEach(c=>{h+='🟢 '+c.val()+'<br>'});
+  document.getElementById('ulist').innerHTML=h;
+ });
 }
 function pathao(){
- let m=document.getElementById('msg').value;
+ let m=document.getElementById('msg').value.trim();
  if(!m)return;
- document.getElementById('msgs').innerHTML+='<p><b>'+naam+':</b> '+m+'</p>';
+ db.ref('msgs').push({n:naam,m:m});
  document.getElementById('msg').value='';
 }
-function buzz(){
- document.getElementById('msgs').innerHTML+='<p style="color:red"><b>BUZZ!!! '+naam+' buzz pathailo</b></p>';
- navigator.vibrate&&navigator.vibrate(300);
-}
+function buzz(){db.ref('msgs').push({n:naam,m:'BUZZ!!!'});navigator.vibrate&&navigator.vibrate(300);}
 </script>
 </body></html>
