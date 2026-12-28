@@ -12,7 +12,7 @@ input,select{padding:12px;border-radius:8px;border:0;margin:6px;font-size:16px}
 button{padding:12px 18px;border:0;border-radius:8px;font-size:16px;font-weight:bold;cursor:pointer}
 #joinBtn{background:#25D366;color:#fff}
 #chatBox{display:none;height:calc(100vh - 49px);flex-direction:column}
-#users{background:#1f2c34;padding:8px;font-size:14px}
+#users{background:#1f2c34;padding:8px;font-size:14px;color:#f1c40f}
 #msgs{flex:1;overflow-y:auto;padding:12px}
 .msg{background:#1f2c34;padding:8px 12px;border-radius:10px;margin:6px 0;max-width:85%}
 .msg b{color:#25D366}
@@ -39,7 +39,7 @@ button{padding:12px 18px;border:0;border-radius:8px;font-size:16px;font-weight:b
   <button id="joinBtn" onclick="joinRoom()">Room e Dhuko</button>
 </div>
 <div id="chatBox">
-  <div id="users">Room: </div>
+  <div id="users">Room e ache: </div>
   <div id="msgs"></div>
   <div id="sendRow">
     <input id="msgInput" placeholder="Message likho">
@@ -64,8 +64,22 @@ firebase.initializeApp(firebaseConfig);
 const db=firebase.database();
 let me="",room="",roomKey="";
 let recorder=null,chunks=[],stream=null,recording=false;
+let people={};
 const ptt=document.getElementById('ptt');
 
+function showPeople(){
+  const now=Date.now();
+  Object.keys(people).forEach(n=>{
+    if(now-people[n]>30000)delete people[n];
+  });
+  const names=Object.keys(people);
+  document.getElementById('users').textContent=
+    'Room e ache ('+names.length+' jon): '+names.join(', ');
+}
+function heartbeat(){
+  people[me]=Date.now();showPeople();
+  db.ref('msgs/'+roomKey).push({presence:me,t:Date.now()});
+}
 function joinRoom(){
   me=document.getElementById('nameInput').value.trim();
   if(!me){alert('Naam dao');return;}
@@ -75,19 +89,24 @@ function joinRoom(){
   document.getElementById('chatBox').style.display='flex';
   ptt.style.display='block';
   document.getElementById('top').textContent='💬 90s Adda - '+room;
-  document.getElementById('users').textContent='Room: '+room+' | Tumi: '+me;
   db.ref('msgs/'+roomKey).push({sys:me+' room e dhuklo'});
-  db.ref('msgs/'+roomKey).limitToLast(50).on('child_added',snap=>{
-    const m=snap.val(),box=document.getElementById('msgs');
+  heartbeat();
+  setInterval(heartbeat,10000);
+  setInterval(showPeople,5000);
+  db.ref('msgs/'+roomKey).limitToLast(100).on('child_added',snap=>{
+    const m=snap.val();
+    if(m.presence){
+      if(Date.now()-m.t<30000){people[m.presence]=m.t;showPeople();}
+      return;
+    }
+    const box=document.getElementById('msgs');
     const div=document.createElement('div');
     if(m.sys){div.className='sys';div.textContent=m.sys;}
     else if(m.audio){
       div.className='msg';
       div.innerHTML='<b></b><br><button class="playBtn">▶ Voice Shuno</button>';
       div.querySelector('b').textContent=m.name+' voice pathaise';
-      div.querySelector('button').onclick=()=>{
-        new Audio(m.audio).play();
-      };
+      div.querySelector('button').onclick=()=>{new Audio(m.audio).play();};
     }
     else{div.className='msg';div.innerHTML='<b></b>: <span></span>';
       div.querySelector('b').textContent=m.name;
@@ -123,13 +142,10 @@ async function startRec(e){
     const blob=new Blob(chunks,{type:recorder.mimeType});
     if(blob.size<1000)return;
     const reader=new FileReader();
-    reader.onload=()=>{
-      db.ref('msgs/'+roomKey).push({name:me,audio:reader.result});
-    };
+    reader.onload=()=>{db.ref('msgs/'+roomKey).push({name:me,audio:reader.result});};
     reader.readAsDataURL(blob);
   };
-  recorder.start();
-  recording=true;
+  recorder.start();recording=true;
   ptt.textContent='🔴 Bolcho... chharle jabe';
   ptt.style.background='#e53935';
 }
