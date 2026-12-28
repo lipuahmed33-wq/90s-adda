@@ -1,31 +1,65 @@
-
 <!DOCTYPE html>
 <html><head>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>90s Adda</title>
 <style>
 body{margin:0;font-family:Arial;background:#ddd}
-.bar{background:#7b0099;color:#fff;padding:14px;font-size:26px;font-weight:bold;text-align:center}
-.box{background:#fff;margin:12px;padding:15px;border:1px solid #999}
-input{width:65%;padding:10px;font-size:16px}
+.bar{background:#7b0099;color:#fff;padding:13px;font-size:25px;font-weight:bold;text-align:center}
+.box{background:#fff;margin:10px;padding:14px;border:1px solid #999}
 .room{padding:12px;border-bottom:1px solid #ccc;font-size:18px}
 .room b{color:#7b0099}
-button{background:#7b0099;color:#fff;border:0;padding:11px 18px;border-radius:20px}
+#chat{display:none}
+#msgs{height:260px;overflow:auto;border:1px solid #999;padding:10px;background:#fff}
+#users{background:#f3e8ff;padding:10px;margin-top:10px}
+input{width:68%;padding:11px;font-size:16px}
+button{background:#7b0099;color:#fff;border:0;padding:11px 16px;border-radius:20px}
+.buzz{background:red}
 </style></head><body>
 <div class="bar">90s Adda</div>
-<div class="box">
+
+<div id="home" class="box">
 <b>Tomar ID:</b><br><br>
 <input id="id" placeholder="naam"> @90sadda.com
-<br><br><button onclick="alert(document.getElementById('id').value+'@90sadda.com diye dhukba')">Sign In</button>
-</div>
-<div class="box"><b>Chat Rooms - Worldwide</b>
-<div class="room">🇧🇩 <b>Bangladesh:9</b> (125 jon)</div>
-<div class="room">🇧🇩 Dhaka (48 jon)</div>
-<div class="room">🇧🇩 Sylhet (31 jon)</div>
+<br><br><b>Chat Rooms - Worldwide</b>
+<div class="room" onclick="dhuko()">🇧🇩 <b>Bangladesh:9</b> (125 jon)</div>
 <div class="room">🌍 Probashi Adda (96 jon)</div>
-<div class="room">🇮🇳 India / Kolkata (22 jon)</div>
 <div class="room">🎵 Music Room (57 jon)</div>
 <div class="room">🌙 Raater Adda (74 jon)</div>
 <div class="room">🌍 Worldwide Adda (110 jon)</div>
 </div>
+
+<div id="chat" class="box">
+<b style="color:#7b0099;font-size:20px">Bangladesh:9</b>
+<button onclick="location.reload()">Ber Hou</button>
+<div id="msgs">
+<p><b>dhaka_boy:</b> Assalamu alaikum sobai</p>
+<p><b>probashi_saudi:</b> Wa alaikumus salam, desh theke ke ke acho?</p>
+<p><b>sylhet_girl:</b> Ami achi 😊</p>
+</div>
+<div id="users"><b>Room e ache:</b><br>🟢 dhaka_boy<br>🟢 probashi_saudi<br>🟢 sylhet_girl<br>🟡 raater_pakhi (mic e)</div>
+<br>
+<input id="msg" placeholder="Ekhane likho...">
+<button onclick="pathao()">Send</button>
+<button class="buzz" onclick="buzz()">BUZZ!</button>
+</div>
+
+<script>
+let naam='guest';
+function dhuko(){
+ naam=document.getElementById('id').value||'guest';
+ document.getElementById('home').style.display='none';
+ document.getElementById('chat').style.display='block';
+ document.getElementById('msgs').innerHTML+='<p style="color:green"><b>'+naam+'@90sadda.com room e dhuklo</b></p>';
+}
+function pathao(){
+ let m=document.getElementById('msg').value;
+ if(!m)return;
+ document.getElementById('msgs').innerHTML+='<p><b>'+naam+':</b> '+m+'</p>';
+ document.getElementById('msg').value='';
+}
+function buzz(){
+ document.getElementById('msgs').innerHTML+='<p style="color:red"><b>BUZZ!!! '+naam+' buzz pathailo</b></p>';
+ navigator.vibrate&&navigator.vibrate(300);
+}
+</script>
 </body></html>
