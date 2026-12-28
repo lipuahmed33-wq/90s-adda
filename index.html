@@ -1,101 +1,174 @@
 <!DOCTYPE html>
-<html><head>
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<html lang="bn">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
 <title>90s Adda</title>
 <style>
-body{margin:0;font-family:Arial;background:#ddd}
-.bar{background:#7b0099;color:#fff;padding:13px;font-size:25px;font-weight:bold;text-align:center}
-.box{background:#fff;margin:10px;padding:14px;border:1px solid #999}
-.room{padding:12px;border-bottom:1px solid #ccc;font-size:18px}
-.room b{color:#7b0099}
-#chat{display:none}
-#msgs{height:240px;overflow:auto;border:1px solid #999;padding:10px}
-#users,#queue{background:#f3e8ff;padding:10px;margin-top:10px}
-input{width:60%;padding:11px;font-size:16px}
-button{background:#7b0099;color:#fff;border:0;padding:11px 14px;border-radius:20px;margin:3px}
-.buzz{background:red}.talk{background:green}.hand{background:#ff8c00}
+body{font-family:Arial,sans-serif;background:#0b141a;color:#fff;margin:0}
+#top{background:#1f2c34;padding:12px;text-align:center;font-size:20px;font-weight:bold}
+#login{padding:20px;text-align:center}
+input,select{padding:12px;border-radius:8px;border:0;margin:6px;font-size:16px}
+button{padding:12px 18px;border:0;border-radius:8px;font-size:16px;font-weight:bold;cursor:pointer}
+#joinBtn{background:#25D366;color:#fff}
+#chatBox{display:none;height:100vh;flex-direction:column}
+#users{background:#1f2c34;padding:8px;font-size:14px}
+#msgs{flex:1;overflow-y:auto;padding:12px}
+.msg{background:#1f2c34;padding:8px 12px;border-radius:10px;margin:6px 0;max-width:85%}
+.msg b{color:#25D366}
+.sys{text-align:center;color:#aaa;font-size:13px;margin:6px}
+#sendRow{display:flex;padding:10px;background:#1f2c34}
+#msgInput{flex:1}
+#sendBtn{background:#25D366;color:#fff}
+#buzzBtn{background:#f1c40f;margin:0 6px}
+#ptt{position:fixed;bottom:80px;right:15px;z-index:99;background:#25D366;color:#fff;border-radius:50px;padding:16px 20px;display:none}
 </style>
+</head>
+<body>
+<div id="top">💬 90s Adda</div>
+
+<div id="login">
+  <input id="nameInput" placeholder="Tomar naam">
+  <br>
+  <select id="roomSelect">
+    <option>Bangladesh:9</option>
+    <option>Bangladesh:1</option>
+    <option>Bangladesh:2</option>
+    <option>India:1</option>
+    <option>Pakistan:1</option>
+  </select>
+  <br>
+  <button id="joinBtn" onclick="joinRoom()">Room e Dhuko</button>
+</div>
+
+<div id="chatBox">
+  <div id="users">Room e ache: </div>
+  <div id="msgs"></div>
+  <div id="sendRow">
+    <input id="msgInput" placeholder="Message likho">
+    <button id="buzzBtn" onclick="buzz()">BUZZ</button>
+    <button id="sendBtn" onclick="sendMsg()">Pathao</button>
+  </div>
+</div>
+
+<button id="ptt">🎤 Dhore Bolo</button>
+<audio id="remoteAudio" autoplay></audio>
+
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
-</head><body>
-<div class="bar">90s Adda</div>
-<div id="home" class="box">
-<b>Tomar ID:</b><br><br>
-<input id="id" placeholder="naam"> @90sadda.com
-<br><br><b>Chat Rooms - Worldwide</b>
-<div class="room" onclick="dhuko()">🇧🇩 <b>Bangladesh:9</b></div>
-<div class="room">🌍 Probashi Adda</div>
-<div class="room">🎵 Music Room</div>
-<div class="room">🌙 Raater Adda</div>
-<div class="room">🌍 Worldwide Adda</div>
-</div>
-<div id="chat" class="box">
-<b style="color:#7b0099;font-size:20px">Bangladesh:9</b>
-<button onclick="location.reload()">Ber Hou</button>
-<div id="msgs"></div>
-<div id="queue"><b>🎤 Mic Serial:</b><div id="qlist">Keu haat tule nai</div></div>
-<div id="users"><b>Room e ache:</b><div id="ulist"></div></div><br>
-<input id="msg" placeholder="Ekhane likho...">
-<button onclick="pathao()">Send</button>
-<button class="buzz" onclick="buzz()">BUZZ!</button>
-<button class="talk" onclick="talk()">🎤 Talk</button>
-<button class="hand" onclick="haat()">✋ Mic Chai</button>
-<button onclick="chharo()">Mic Chharo</button>
-</div>
+<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <script>
-firebase.initializeApp({
-apiKey:"AIzaSyBuqPX-mzjWhcx0fY6mnFCZVvW2JUZPxdI",
-authDomain:"fir-adda-9648b.firebaseapp.com",
-databaseURL:"https://fir-adda-9648b-default-rtdb.asia-southeast1.firebasedatabase.app",
-projectId:"fir-adda-9648b",
-appId:"1:642291661064:web:f4978ee478f15d36c1d4bd"
+// === EKHANE TOMAR PURONO firebaseConfig BOSHAO ===
+const firebaseConfig = {
+  apiKey: "PURONO_TA_BOSHAO",
+  authDomain: "PURONO_TA_BOSHAO",
+  databaseURL: "PURONO_TA_BOSHAO",
+  projectId: "PURONO_TA_BOSHAO",
+  storageBucket: "PURONO_TA_BOSHAO",
+  messagingSenderId: "PURONO_TA_BOSHAO",
+  appId: "PURONO_TA_BOSHAO"
+};
+firebase.initializeApp(firebaseConfig);
+const db = firebase.database();
+
+let me="", room="", roomKey="";
+let myStream=null, peer=null, calls={}, voiceJoined=false;
+const ptt=document.getElementById('ptt');
+
+function joinRoom(){
+  me=document.getElementById('nameInput').value.trim();
+  if(!me){alert('Naam dao');return;}
+  room=document.getElementById('roomSelect').value;
+  roomKey=room.replace(/[^a-zA-Z0-9]/g,'');
+  document.getElementById('login').style.display='none';
+  document.getElementById('chatBox').style.display='flex';
+  ptt.style.display='block';
+  document.getElementById('top').textContent='💬 90s Adda - '+room;
+
+  const userRef=db.ref('users/'+roomKey).push();
+  userRef.set({name:me});
+  userRef.onDisconnect().remove();
+  db.ref('msgs/'+roomKey).push({sys:me+' room e dhuklo'});
+
+  db.ref('users/'+roomKey).on('value',snap=>{
+    let names=[];
+    snap.forEach(c=>names.push(c.val().name));
+    document.getElementById('users').textContent='Room e ache: '+names.join(', ');
+  });
+
+  db.ref('msgs/'+roomKey).limitToLast(50).on('child_added',snap=>{
+    const m=snap.val(), box=document.getElementById('msgs');
+    const div=document.createElement('div');
+    if(m.sys){div.className='sys';div.textContent=m.sys;}
+    else{div.className='msg';div.innerHTML='<b></b>: <span></span>';
+      div.querySelector('b').textContent=m.name;
+      div.querySelector('span').textContent=m.text;}
+    box.appendChild(div); box.scrollTop=box.scrollHeight;
+    if(m.buzz && m.name!==me && navigator.vibrate) navigator.vibrate(300);
+  });
+}
+function sendMsg(){
+  const inp=document.getElementById('msgInput');
+  if(!inp.value.trim())return;
+  db.ref('msgs/'+roomKey).push({name:me,text:inp.value.trim()});
+  inp.value='';
+}
+document.getElementById('msgInput').addEventListener('keydown',e=>{
+  if(e.key==='Enter')sendMsg();
 });
-let db=firebase.database(), naam='guest', myQ=null;
-function dhuko(){
- naam=(document.getElementById('id').value||'guest').trim();
- document.getElementById('home').style.display='none';
- document.getElementById('chat').style.display='block';
- let u=db.ref('users').push(naam+'@90sadda.com');
- u.onDisconnect().remove();
- db.ref('msgs').push({n:'System',m:naam+'@90sadda.com room e dhuklo'});
- db.ref('msgs').limitToLast(50).on('child_added',s=>{
-  let d=s.val(),p=document.createElement('p');
-  p.innerHTML='<b></b> <span></span>';
-  p.querySelector('b').textContent=d.n+':';
-  p.querySelector('span').textContent=d.m;
-  let box=document.getElementById('msgs');
-  box.appendChild(p);box.scrollTop=box.scrollHeight;
- });
- db.ref('users').on('value',s=>{
-  let h='';s.forEach(c=>{h+='🟢 '+c.val()+'<br>'});
-  document.getElementById('ulist').innerHTML=h;
- });
- db.ref('queue').on('value',s=>{
-  let h='',i=1;
-  s.forEach(c=>{h+=i+'. ✋ '+c.val()+(i==1?' 🎤 <b>Mic ekhon or</b>':'')+'<br>';i++;});
-  document.getElementById('qlist').innerHTML=h||'Keu haat tule nai';
- });
+function buzz(){
+  db.ref('msgs/'+roomKey).push({name:me,text:'BUZZ!!!',buzz:true});
 }
-function pathao(){
- let m=document.getElementById('msg').value.trim();
- if(!m)return;
- db.ref('msgs').push({n:naam,m:m});
- document.getElementById('msg').value='';
+
+// === WHATSAPP ER MOTO DHORE VOICE ===
+async function joinVoice(){
+  if(voiceJoined)return true;
+  try{
+    myStream=await navigator.mediaDevices.getUserMedia({audio:true});
+    myStream.getAudioTracks().forEach(t=>t.enabled=false);
+  }catch(e){alert('Mic Allow dao, naile voice jabe na');return false;}
+  peer=new Peer();
+  peer.on('open',id=>{
+    voiceJoined=true;
+    const ref=db.ref('voice/'+roomKey+'/'+id);
+    ref.set({name:me});
+    ref.onDisconnect().remove();
+    db.ref('voice/'+roomKey).on('child_added',snap=>{
+      const other=snap.key;
+      if(other===id||calls[other])return;
+      const call=peer.call(other,myStream);
+      if(call){calls[other]=call;call.on('stream',playRemote);}
+    });
+  });
+  peer.on('call',call=>{
+    calls[call.peer]=call;
+    call.answer(myStream);
+    call.on('stream',playRemote);
+  });
+  return true;
 }
-function buzz(){db.ref('msgs').push({n:naam,m:'BUZZ!!!'});}
-function haat(){
- if(myQ)return;
- myQ=db.ref('queue').push(naam);
- myQ.onDisconnect().remove();
- db.ref('msgs').push({n:'System',m:naam+' ✋ haat tulche, mic chai'});
+function playRemote(stream){
+  const a=document.getElementById('remoteAudio');
+  a.srcObject=stream; a.play().catch(()=>{});
 }
-function chharo(){
- if(myQ){myQ.remove();myQ=null;}
- db.ref('msgs').push({n:'System',m:naam+' mic chhere dilo'});
+async function micOn(e){
+  e.preventDefault();
+  if(await joinVoice()){
+    myStream.getAudioTracks().forEach(t=>t.enabled=true);
+    ptt.textContent='🔴 Bolcho...';
+    ptt.style.background='#e53935';
+  }
 }
-function talk(){
- db.ref('msgs').push({n:'System',m:naam+' Talk e dhuklo 🎤'});
- window.open('https://meet.ffmuc.net/90sAddaBangladesh9#userInfo.displayName=%22'+encodeURIComponent(naam)+'%22&config.startWithVideoMuted=true');
+function micOff(){
+  if(myStream)myStream.getAudioTracks().forEach(t=>t.enabled=false);
+  ptt.textContent='🎤 Dhore Bolo';
+  ptt.style.background='#25D366';
 }
+ptt.addEventListener('touchstart',micOn);
+ptt.addEventListener('touchend',micOff);
+ptt.addEventListener('mousedown',micOn);
+ptt.addEventListener('mouseup',micOff);
+ptt.addEventListener('mouseleave',micOff);
 </script>
-</body></html>
+</body>
+</html>
