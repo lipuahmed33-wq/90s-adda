@@ -12,8 +12,7 @@ input,select{padding:12px;border-radius:8px;border:0;margin:6px;font-size:16px}
 button{padding:12px 18px;border:0;border-radius:8px;font-size:16px;font-weight:bold;cursor:pointer}
 #joinBtn{background:#25D366;color:#fff}
 #chatBox{display:none;height:calc(100vh - 49px);flex-direction:column}
-#users,#vstatus{background:#1f2c34;padding:8px;font-size:14px}
-#vstatus{color:#f1c40f}
+#users{background:#1f2c34;padding:8px;font-size:14px}
 #msgs{flex:1;overflow-y:auto;padding:12px}
 .msg{background:#1f2c34;padding:8px 12px;border-radius:10px;margin:6px 0;max-width:85%}
 .msg b{color:#25D366}
@@ -23,6 +22,7 @@ button{padding:12px 18px;border:0;border-radius:8px;font-size:16px;font-weight:b
 #sendBtn{background:#25D366;color:#fff}
 #buzzBtn{background:#f1c40f;margin:0 6px}
 #ptt{position:fixed;bottom:85px;right:15px;z-index:99;background:#25D366;color:#fff;border-radius:50px;padding:16px 20px;display:none;touch-action:none;user-select:none;-webkit-user-select:none}
+.playBtn{background:#25D366;color:#fff;border-radius:50px;padding:8px 14px;margin-top:6px}
 </style>
 </head>
 <body>
@@ -39,8 +39,7 @@ button{padding:12px 18px;border:0;border-radius:8px;font-size:16px;font-weight:b
   <button id="joinBtn" onclick="joinRoom()">Room e Dhuko</button>
 </div>
 <div id="chatBox">
-  <div id="users">Room e ache: </div>
-  <div id="vstatus">Voice: button e ekbar chap dao</div>
+  <div id="users">Room: </div>
   <div id="msgs"></div>
   <div id="sendRow">
     <input id="msgInput" placeholder="Message likho">
@@ -48,11 +47,9 @@ button{padding:12px 18px;border:0;border-radius:8px;font-size:16px;font-weight:b
     <button id="sendBtn" onclick="sendMsg()">Pathao</button>
   </div>
 </div>
-<button id="ptt">🎤 Voice Chalu Koro</button>
-<div id="audios"></div>
+<button id="ptt">🎤 Dhore Bolo</button>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
-<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <script>
 const firebaseConfig={
   apiKey:"AIzaSyDUMMY",
@@ -66,9 +63,8 @@ const firebaseConfig={
 firebase.initializeApp(firebaseConfig);
 const db=firebase.database();
 let me="",room="",roomKey="";
-let myStream=null,peer=null,calls={},voiceReady=false,holding=false;
+let recorder=null,chunks=[],stream=null,recording=false;
 const ptt=document.getElementById('ptt');
-const vstatus=document.getElementById('vstatus');
 
 function joinRoom(){
   me=document.getElementById('nameInput').value.trim();
@@ -79,18 +75,20 @@ function joinRoom(){
   document.getElementById('chatBox').style.display='flex';
   ptt.style.display='block';
   document.getElementById('top').textContent='💬 90s Adda - '+room;
-  const userRef=db.ref('msgs/'+roomKey+'_users').push();
-  userRef.set({name:me});
-  userRef.onDisconnect().remove();
+  document.getElementById('users').textContent='Room: '+room+' | Tumi: '+me;
   db.ref('msgs/'+roomKey).push({sys:me+' room e dhuklo'});
-  db.ref('msgs/'+roomKey+'_users').on('value',snap=>{
-    let names=[];snap.forEach(c=>names.push(c.val().name));
-    document.getElementById('users').textContent='Room e ache: '+names.join(', ');
-  });
   db.ref('msgs/'+roomKey).limitToLast(50).on('child_added',snap=>{
     const m=snap.val(),box=document.getElementById('msgs');
     const div=document.createElement('div');
     if(m.sys){div.className='sys';div.textContent=m.sys;}
+    else if(m.audio){
+      div.className='msg';
+      div.innerHTML='<b></b><br><button class="playBtn">▶ Voice Shuno</button>';
+      div.querySelector('b').textContent=m.name+' voice pathaise';
+      div.querySelector('button').onclick=()=>{
+        new Audio(m.audio).play();
+      };
+    }
     else{div.className='msg';div.innerHTML='<b></b>: <span></span>';
       div.querySelector('b').textContent=m.name;
       div.querySelector('span').textContent=m.text;}
@@ -109,66 +107,42 @@ document.getElementById('msgInput').addEventListener('keydown',e=>{
 });
 function buzz(){db.ref('msgs/'+roomKey).push({name:me,text:'BUZZ!!!',buzz:true});}
 
-function setStatus(){
-  vstatus.textContent='Voice: ready, '+Object.keys(calls).length+' jon connect ache. Dhore bolo';
-}
-function playRemote(id,stream){
-  let a=document.getElementById('audio-'+id);
-  if(!a){a=document.createElement('audio');a.id='audio-'+id;
-    a.autoplay=true;a.playsInline=true;
-    document.getElementById('audios').appendChild(a);}
-  a.srcObject=stream;a.play().catch(()=>{});
-}
-function setupCall(call){
-  calls[call.peer]=call;setStatus();
-  call.on('stream',s=>playRemote(call.peer,s));
-  call.on('close',()=>{delete calls[call.peer];setStatus();});
-  call.on('error',()=>{delete calls[call.peer];setStatus();});
-}
-async function joinVoice(){
-  if(voiceReady||peer)return;
-  vstatus.textContent='Voice: mic chaiche, Allow dao';
+async function startRec(e){
+  e.preventDefault();
+  if(recording)return;
   try{
-    myStream=await navigator.mediaDevices.getUserMedia({audio:true});
-    myStream.getAudioTracks().forEach(t=>t.enabled=false);
-  }catch(e){vstatus.textContent='Voice: mic Allow dao nai';return;}
-  peer=new Peer(undefined,{config:{iceServers:[
-    {urls:'stun:stun.l.google.com:19302'},
-    {urls:'stun:stun1.l.google.com:19302'}
-  ]}});
-  peer.on('open',id=>{
-    voiceReady=true;
-    ptt.textContent='🎤 Dhore Bolo';setStatus();
-    const ref=db.ref('msgs/'+roomKey+'_voice/'+id);
-    ref.set({name:me});ref.onDisconnect().remove();
-    db.ref('msgs/'+roomKey+'_voice').on('child_added',snap=>{
-      const other=snap.key;
-      if(other===id||calls[other])return;
-      if(id<other)setupCall(peer.call(other,myStream));
-    });
-    db.ref('msgs/'+roomKey+'_voice').on('child_removed',snap=>{
-      if(calls[snap.key]){calls[snap.key].close();delete calls[snap.key];setStatus();}
-    });
-  });
-  peer.on('call',call=>{call.answer(myStream);setupCall(call);});
-  peer.on('error',e=>{vstatus.textContent='Voice error: '+e.type;});
+    if(!stream)stream=await navigator.mediaDevices.getUserMedia({audio:true});
+  }catch(err){alert('Mic Allow dao');return;}
+  chunks=[];
+  let mime='';
+  if(MediaRecorder.isTypeSupported('audio/webm;codecs=opus'))mime='audio/webm;codecs=opus';
+  else if(MediaRecorder.isTypeSupported('audio/mp4'))mime='audio/mp4';
+  recorder=new MediaRecorder(stream,mime?{mimeType:mime,audioBitsPerSecond:16000}:{});
+  recorder.ondataavailable=ev=>{if(ev.data.size)chunks.push(ev.data);};
+  recorder.onstop=()=>{
+    const blob=new Blob(chunks,{type:recorder.mimeType});
+    if(blob.size<1000)return;
+    const reader=new FileReader();
+    reader.onload=()=>{
+      db.ref('msgs/'+roomKey).push({name:me,audio:reader.result});
+    };
+    reader.readAsDataURL(blob);
+  };
+  recorder.start();
+  recording=true;
+  ptt.textContent='🔴 Bolcho... chharle jabe';
+  ptt.style.background='#e53935';
 }
-ptt.addEventListener('pointerdown',async e=>{
-  e.preventDefault();holding=true;
-  if(!voiceReady){await joinVoice();return;}
-  if(myStream&&holding){
-    myStream.getAudioTracks().forEach(t=>t.enabled=true);
-    ptt.textContent='🔴 Bolcho...';ptt.style.background='#e53935';
-  }
-});
-function micOff(){
-  holding=false;
-  if(myStream)myStream.getAudioTracks().forEach(t=>t.enabled=false);
-  if(voiceReady){ptt.textContent='🎤 Dhore Bolo';ptt.style.background='#25D366';}
+function stopRec(){
+  if(recorder&&recording)recorder.stop();
+  recording=false;
+  ptt.textContent='🎤 Dhore Bolo';
+  ptt.style.background='#25D366';
 }
-ptt.addEventListener('pointerup',micOff);
-ptt.addEventListener('pointercancel',micOff);
-ptt.addEventListener('pointerleave',micOff);
+ptt.addEventListener('pointerdown',startRec);
+ptt.addEventListener('pointerup',stopRec);
+ptt.addEventListener('pointercancel',stopRec);
+ptt.addEventListener('pointerleave',stopRec);
 </script>
 </body>
 </html>
