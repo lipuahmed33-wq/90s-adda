@@ -70,7 +70,7 @@ const ptt=document.getElementById('ptt');
 function showPeople(){
   const now=Date.now();
   Object.keys(people).forEach(n=>{
-    if(now-people[n]>30000)delete people[n];
+    if(now-people[n]>45000)delete people[n];
   });
   const names=Object.keys(people);
   document.getElementById('users').textContent=
@@ -78,7 +78,7 @@ function showPeople(){
 }
 function heartbeat(){
   people[me]=Date.now();showPeople();
-  db.ref('msgs/'+roomKey).push({presence:me,t:Date.now()});
+  db.ref('msgs/'+roomKey).push({presence:me});
 }
 function joinRoom(){
   me=document.getElementById('nameInput').value.trim();
@@ -91,12 +91,12 @@ function joinRoom(){
   document.getElementById('top').textContent='💬 90s Adda - '+room;
   db.ref('msgs/'+roomKey).push({sys:me+' room e dhuklo'});
   heartbeat();
-  setInterval(heartbeat,10000);
+  setInterval(heartbeat,8000);
   setInterval(showPeople,5000);
   db.ref('msgs/'+roomKey).limitToLast(100).on('child_added',snap=>{
     const m=snap.val();
     if(m.presence){
-      if(Date.now()-m.t<30000){people[m.presence]=m.t;showPeople();}
+      people[m.presence]=Date.now();showPeople();
       return;
     }
     const box=document.getElementById('msgs');
