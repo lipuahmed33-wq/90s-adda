@@ -9,11 +9,11 @@ body{margin:0;font-family:Arial;background:#ddd}
 .room{padding:12px;border-bottom:1px solid #ccc;font-size:18px}
 .room b{color:#7b0099}
 #chat{display:none}
-#msgs{height:300px;overflow:auto;border:1px solid #999;padding:10px}
+#msgs{height:280px;overflow:auto;border:1px solid #999;padding:10px}
 #users{background:#f3e8ff;padding:10px;margin-top:10px}
-input{width:65%;padding:11px;font-size:16px}
-button{background:#7b0099;color:#fff;border:0;padding:11px 16px;border-radius:20px}
-.buzz{background:red}
+input{width:60%;padding:11px;font-size:16px}
+button{background:#7b0099;color:#fff;border:0;padding:11px 14px;border-radius:20px;margin:3px}
+.buzz{background:red}.talk{background:green}
 </style>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
@@ -37,6 +37,7 @@ button{background:#7b0099;color:#fff;border:0;padding:11px 16px;border-radius:20
 <input id="msg" placeholder="Ekhane likho...">
 <button onclick="pathao()">Send</button>
 <button class="buzz" onclick="buzz()">BUZZ!</button>
+<button class="talk" onclick="talk()">🎤 Talk</button>
 </div>
 <script>
 firebase.initializeApp({
@@ -55,15 +56,15 @@ function dhuko(){
  u.onDisconnect().remove();
  db.ref('msgs').push({n:'System',m:naam+'@90sadda.com room e dhuklo'});
  db.ref('msgs').limitToLast(50).on('child_added',s=>{
-  let d=s.val(), p=document.createElement('p');
+  let d=s.val(),p=document.createElement('p');
   p.innerHTML='<b></b> <span></span>';
   p.querySelector('b').textContent=d.n+':';
   p.querySelector('span').textContent=d.m;
   let box=document.getElementById('msgs');
-  box.appendChild(p); box.scrollTop=box.scrollHeight;
+  box.appendChild(p);box.scrollTop=box.scrollHeight;
  });
  db.ref('users').on('value',s=>{
-  let h=''; s.forEach(c=>{h+='🟢 '+c.val()+'<br>'});
+  let h='';s.forEach(c=>{h+='🟢 '+c.val()+'<br>'});
   document.getElementById('ulist').innerHTML=h;
  });
 }
@@ -73,6 +74,10 @@ function pathao(){
  db.ref('msgs').push({n:naam,m:m});
  document.getElementById('msg').value='';
 }
-function buzz(){db.ref('msgs').push({n:naam,m:'BUZZ!!!'});navigator.vibrate&&navigator.vibrate(300);}
+function buzz(){db.ref('msgs').push({n:naam,m:'BUZZ!!!'});}
+function talk(){
+ db.ref('msgs').push({n:'System',m:naam+' Talk e dhuklo 🎤'});
+ window.open('https://meet.jit.si/90sAddaBangladesh9#userInfo.displayName=%22'+encodeURIComponent(naam)+'%22&config.startWithVideoMuted=true');
+}
 </script>
 </body></html>
