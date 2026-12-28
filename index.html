@@ -26,21 +26,17 @@ button{padding:12px 18px;border:0;border-radius:8px;font-size:16px;font-weight:b
 </head>
 <body>
 <div id="top">💬 90s Adda</div>
-
 <div id="login">
-  <input id="nameInput" placeholder="Tomar naam">
-  <br>
+  <input id="nameInput" placeholder="Tomar naam"><br>
   <select id="roomSelect">
     <option>Bangladesh:9</option>
     <option>Bangladesh:1</option>
     <option>Bangladesh:2</option>
     <option>India:1</option>
     <option>Pakistan:1</option>
-  </select>
-  <br>
+  </select><br>
   <button id="joinBtn" onclick="joinRoom()">Room e Dhuko</button>
 </div>
-
 <div id="chatBox">
   <div id="users">Room e ache: </div>
   <div id="msgs"></div>
@@ -50,31 +46,26 @@ button{padding:12px 18px;border:0;border-radius:8px;font-size:16px;font-weight:b
     <button id="sendBtn" onclick="sendMsg()">Pathao</button>
   </div>
 </div>
-
 <button id="ptt">🎤 Dhore Bolo</button>
 <audio id="remoteAudio" autoplay></audio>
-
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
 <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <script>
-// === EKHANE TOMAR PURONO firebaseConfig BOSHAO ===
 const firebaseConfig = {
-  apiKey: "PURONO_TA_BOSHAO",
-  authDomain: "PURONO_TA_BOSHAO",
-  databaseURL: "PURONO_TA_BOSHAO",
-  projectId: "PURONO_TA_BOSHAO",
-  storageBucket: "PURONO_TA_BOSHAO",
-  messagingSenderId: "PURONO_TA_BOSHAO",
-  appId: "PURONO_TA_BOSHAO"
+  apiKey: "AIzaSyDUMMY",
+  authDomain: "fir-adda-9648b.firebaseapp.com",
+  databaseURL: "https://fir-adda-9648b-default-rtdb.firebaseio.com",
+  projectId: "fir-adda-9648b",
+  storageBucket: "fir-adda-9648b.appspot.com",
+  messagingSenderId: "842291661064",
+  appId: "1:842291661064:web:f4978ee47bf15d16c1d8be"
 };
 firebase.initializeApp(firebaseConfig);
 const db = firebase.database();
-
 let me="", room="", roomKey="";
 let myStream=null, peer=null, calls={}, voiceJoined=false;
 const ptt=document.getElementById('ptt');
-
 function joinRoom(){
   me=document.getElementById('nameInput').value.trim();
   if(!me){alert('Naam dao');return;}
@@ -84,18 +75,15 @@ function joinRoom(){
   document.getElementById('chatBox').style.display='flex';
   ptt.style.display='block';
   document.getElementById('top').textContent='💬 90s Adda - '+room;
-
   const userRef=db.ref('users/'+roomKey).push();
   userRef.set({name:me});
   userRef.onDisconnect().remove();
   db.ref('msgs/'+roomKey).push({sys:me+' room e dhuklo'});
-
   db.ref('users/'+roomKey).on('value',snap=>{
     let names=[];
     snap.forEach(c=>names.push(c.val().name));
     document.getElementById('users').textContent='Room e ache: '+names.join(', ');
   });
-
   db.ref('msgs/'+roomKey).limitToLast(50).on('child_added',snap=>{
     const m=snap.val(), box=document.getElementById('msgs');
     const div=document.createElement('div');
@@ -119,8 +107,6 @@ document.getElementById('msgInput').addEventListener('keydown',e=>{
 function buzz(){
   db.ref('msgs/'+roomKey).push({name:me,text:'BUZZ!!!',buzz:true});
 }
-
-// === WHATSAPP ER MOTO DHORE VOICE ===
 async function joinVoice(){
   if(voiceJoined)return true;
   try{
