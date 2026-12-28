@@ -9,11 +9,11 @@ body{margin:0;font-family:Arial;background:#ddd}
 .room{padding:12px;border-bottom:1px solid #ccc;font-size:18px}
 .room b{color:#7b0099}
 #chat{display:none}
-#msgs{height:280px;overflow:auto;border:1px solid #999;padding:10px}
-#users{background:#f3e8ff;padding:10px;margin-top:10px}
+#msgs{height:240px;overflow:auto;border:1px solid #999;padding:10px}
+#users,#queue{background:#f3e8ff;padding:10px;margin-top:10px}
 input{width:60%;padding:11px;font-size:16px}
 button{background:#7b0099;color:#fff;border:0;padding:11px 14px;border-radius:20px;margin:3px}
-.buzz{background:red}.talk{background:green}
+.buzz{background:red}.talk{background:green}.hand{background:#ff8c00}
 </style>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
@@ -33,11 +33,14 @@ button{background:#7b0099;color:#fff;border:0;padding:11px 14px;border-radius:20
 <b style="color:#7b0099;font-size:20px">Bangladesh:9</b>
 <button onclick="location.reload()">Ber Hou</button>
 <div id="msgs"></div>
+<div id="queue"><b>🎤 Mic Serial:</b><div id="qlist">Keu haat tule nai</div></div>
 <div id="users"><b>Room e ache:</b><div id="ulist"></div></div><br>
 <input id="msg" placeholder="Ekhane likho...">
 <button onclick="pathao()">Send</button>
 <button class="buzz" onclick="buzz()">BUZZ!</button>
 <button class="talk" onclick="talk()">🎤 Talk</button>
+<button class="hand" onclick="haat()">✋ Mic Chai</button>
+<button onclick="chharo()">Mic Chharo</button>
 </div>
 <script>
 firebase.initializeApp({
@@ -47,7 +50,7 @@ databaseURL:"https://fir-adda-9648b-default-rtdb.asia-southeast1.firebasedatabas
 projectId:"fir-adda-9648b",
 appId:"1:642291661064:web:f4978ee478f15d36c1d4bd"
 });
-let db=firebase.database(), naam='guest';
+let db=firebase.database(), naam='guest', myQ=null;
 function dhuko(){
  naam=(document.getElementById('id').value||'guest').trim();
  document.getElementById('home').style.display='none';
@@ -67,6 +70,11 @@ function dhuko(){
   let h='';s.forEach(c=>{h+='🟢 '+c.val()+'<br>'});
   document.getElementById('ulist').innerHTML=h;
  });
+ db.ref('queue').on('value',s=>{
+  let h='',i=1;
+  s.forEach(c=>{h+=i+'. ✋ '+c.val()+(i==1?' 🎤 <b>Mic ekhon or</b>':'')+'<br>';i++;});
+  document.getElementById('qlist').innerHTML=h||'Keu haat tule nai';
+ });
 }
 function pathao(){
  let m=document.getElementById('msg').value.trim();
@@ -75,6 +83,16 @@ function pathao(){
  document.getElementById('msg').value='';
 }
 function buzz(){db.ref('msgs').push({n:naam,m:'BUZZ!!!'});}
+function haat(){
+ if(myQ)return;
+ myQ=db.ref('queue').push(naam);
+ myQ.onDisconnect().remove();
+ db.ref('msgs').push({n:'System',m:naam+' ✋ haat tulche, mic chai'});
+}
+function chharo(){
+ if(myQ){myQ.remove();myQ=null;}
+ db.ref('msgs').push({n:'System',m:naam+' mic chhere dilo'});
+}
 function talk(){
  db.ref('msgs').push({n:'System',m:naam+' Talk e dhuklo 🎤'});
  window.open('https://meet.ffmuc.net/90sAddaBangladesh9#userInfo.displayName=%22'+encodeURIComponent(naam)+'%22&config.startWithVideoMuted=true');
