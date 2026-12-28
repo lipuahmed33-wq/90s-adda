@@ -11,7 +11,7 @@ body{font-family:Arial,sans-serif;background:#0b141a;color:#fff;margin:0}
 input,select{padding:12px;border-radius:8px;border:0;margin:6px;font-size:16px}
 button{padding:12px 18px;border:0;border-radius:8px;font-size:16px;font-weight:bold;cursor:pointer}
 #joinBtn{background:#25D366;color:#fff}
-#chatBox{display:none;height:100vh;flex-direction:column}
+#chatBox{display:none;height:calc(100vh - 49px);flex-direction:column}
 #users,#vstatus{background:#1f2c34;padding:8px;font-size:14px}
 #vstatus{color:#f1c40f}
 #msgs{flex:1;overflow-y:auto;padding:12px}
@@ -66,7 +66,7 @@ const firebaseConfig={
 firebase.initializeApp(firebaseConfig);
 const db=firebase.database();
 let me="",room="",roomKey="";
-let myStream=null,peer=null,myPeerId="",calls={},voiceReady=false,holding=false;
+let myStream=null,peer=null,calls={},voiceReady=false,holding=false;
 const ptt=document.getElementById('ptt');
 const vstatus=document.getElementById('vstatus');
 
@@ -79,11 +79,11 @@ function joinRoom(){
   document.getElementById('chatBox').style.display='flex';
   ptt.style.display='block';
   document.getElementById('top').textContent='💬 90s Adda - '+room;
-  const userRef=db.ref('users/'+roomKey).push();
+  const userRef=db.ref('msgs/'+roomKey+'_users').push();
   userRef.set({name:me});
   userRef.onDisconnect().remove();
   db.ref('msgs/'+roomKey).push({sys:me+' room e dhuklo'});
-  db.ref('users/'+roomKey).on('value',snap=>{
+  db.ref('msgs/'+roomKey+'_users').on('value',snap=>{
     let names=[];snap.forEach(c=>names.push(c.val().name));
     document.getElementById('users').textContent='Room e ache: '+names.join(', ');
   });
@@ -110,10 +110,7 @@ document.getElementById('msgInput').addEventListener('keydown',e=>{
 function buzz(){db.ref('msgs/'+roomKey).push({name:me,text:'BUZZ!!!',buzz:true});}
 
 function setStatus(){
-  const n=Object.keys(calls).length;
-  vstatus.textContent=voiceReady
-    ?('Voice: ready, '+n+' jon connect ache. Dhore bolo')
-    :'Voice: connect hocche...';
+  vstatus.textContent='Voice: ready, '+Object.keys(calls).length+' jon connect ache. Dhore bolo';
 }
 function playRemote(id,stream){
   let a=document.getElementById('audio-'+id);
@@ -140,16 +137,16 @@ async function joinVoice(){
     {urls:'stun:stun1.l.google.com:19302'}
   ]}});
   peer.on('open',id=>{
-    myPeerId=id;voiceReady=true;
+    voiceReady=true;
     ptt.textContent='🎤 Dhore Bolo';setStatus();
-    const ref=db.ref('voice/'+roomKey+'/'+id);
+    const ref=db.ref('msgs/'+roomKey+'_voice/'+id);
     ref.set({name:me});ref.onDisconnect().remove();
-    db.ref('voice/'+roomKey).on('child_added',snap=>{
+    db.ref('msgs/'+roomKey+'_voice').on('child_added',snap=>{
       const other=snap.key;
       if(other===id||calls[other])return;
       if(id<other)setupCall(peer.call(other,myStream));
     });
-    db.ref('voice/'+roomKey).on('child_removed',snap=>{
+    db.ref('msgs/'+roomKey+'_voice').on('child_removed',snap=>{
       if(calls[snap.key]){calls[snap.key].close();delete calls[snap.key];setStatus();}
     });
   });
